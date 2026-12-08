@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's My Source?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Lexend:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one library catalog card at a time, a trail of answers above it, a teacher map below. */
+:root {
+  --bg: #E4EAEF;
+  --card: #FBFCFD;
+  --tile: #FFFFFF;
+  --ink: #1B2836;
+  --muted: #52606E;
+  --line: #C3CFD9;
+  --rule: #C8463B;
+  --accent: #0E6A7A;
+  --accent-soft: #D7ECEF;
+  --paper: #FFFFFF;
+  --paper-ink: #1F1F1F;
+  --mark: #FFE07A;
+  --v-strong: #1F7A45;
+  --v-good: #1D6A9A;
+  --v-caution: #A86505;
+  --v-no: #B3332A;
+  --v-ask: #6C46A6;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Lexend", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111920; --card: #1A242E; --tile: #212D39; --ink: #E5ECF2; --muted: #9AA8B5;
+    --line: #34495A; --rule: #E2695E; --accent: #5CC2D2; --accent-soft: #1D3A42;
+    --paper: #ECE8DF; --paper-ink: #1F1F1F; --mark: #FFD95E;
+    --v-strong: #5BC488; --v-good: #6AB3E3; --v-caution: #EDA94A; --v-no: #F07A70; --v-ask: #B597EA;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111920; --card: #1A242E; --tile: #212D39; --ink: #E5ECF2; --muted: #9AA8B5;
+  --line: #34495A; --rule: #E2695E; --accent: #5CC2D2; --accent-soft: #1D3A42;
+  --paper: #ECE8DF; --paper-ink: #1F1F1F; --mark: #FFD95E;
+  --v-strong: #5BC488; --v-good: #6AB3E3; --v-caution: #EDA94A; --v-no: #F07A70; --v-ask: #B597EA;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--f-body); font-size: 1rem; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 2rem 4rem;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 1.25rem; }
+header { display: grid; gap: .35rem; }
+.eyebrow { font-family: var(--f-mono); font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--f-display); font-weight: 800; font-size: clamp(2rem, 6vw, 3.1rem); line-height: 1.02; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+.intro { margin: 0; color: var(--muted); max-width: 60ch; }
+
+/* trail */
+.trail { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; min-height: 2rem; }
+.trail-label { font-family: var(--f-mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: .2rem; }
+.crumb { font: inherit; font-size: .85rem; border: 1px solid var(--line); background: var(--tile); color: var(--ink); border-radius: 999px; padding: .2rem .7rem; cursor: pointer; }
+.crumb:hover { border-color: var(--accent); }
+.sep { color: var(--muted); font-size: .8rem; }
+
+/* catalog card */
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 6px;
+  box-shadow: 0 1px 0 var(--line), 0 10px 30px -18px rgba(20,40,60,.45);
+  padding: 1.5rem clamp(1rem, 4vw, 2.25rem) 2.75rem; position: relative;
+}
+.card::after { /* the punched hole at the bottom of a catalog card */
+  content: ""; position: absolute; left: 50%; bottom: .8rem; width: 14px; height: 14px; transform: translateX(-50%);
+  border-radius: 50%; background: var(--bg); box-shadow: inset 0 1px 2px rgba(0,0,0,.25);
+}
+.card-top { display: flex; justify-content: space-between; gap: 1rem; font-family: var(--f-mono); font-size: .75rem; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.card h2 {
+  font-family: var(--f-display); font-weight: 800; font-size: clamp(1.45rem, 4vw, 2rem); line-height: 1.12;
+  margin: .5rem 0 0; padding-bottom: .7rem; border-bottom: 2px solid var(--rule); text-wrap: balance;
+}
+.card h2:focus { outline: none; }
+.help { margin: 1rem 0 0; max-width: 65ch; }
+.help p { margin: 0 0 .6rem; }
+.tip { display: flex; gap: .6rem; background: var(--accent-soft); border-radius: 6px; padding: .7rem .9rem; margin-top: .9rem; font-size: .93rem; }
+.tip b { color: var(--accent); }
+
+/* options */
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75rem; margin-top: 1.4rem; }
+.options.list { grid-template-columns: 1fr; }
+.opt {
+  font: inherit; color: var(--ink); text-align: left; cursor: pointer;
+  background: var(--tile); border: 1.5px solid var(--line); border-radius: 8px;
+  padding: .9rem 1rem; display: flex; flex-direction: column; gap: .35rem; min-width: 0;
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.options.list .opt { flex-direction: row; align-items: center; gap: .9rem; }
+.opt:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 6px 16px -10px rgba(14,106,122,.6); }
+.opt:focus-visible, .crumb:focus-visible, .btn:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.opt svg { width: 44px; height: 44px; color: var(--accent); flex-shrink: 0; }
+.opt-label { font-weight: 600; font-size: 1.05rem; line-height: 1.25; }
+.opt-sub { font-size: .85rem; color: var(--muted); line-height: 1.4; }
+.opt-text { display: grid; gap: .2rem; min-width: 0; }
+
+.controls { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.5rem; }
+.btn { font: inherit; font-size: .9rem; font-weight: 500; cursor: pointer; border-radius: 6px; padding: .5rem 1rem; border: 1.5px solid var(--line); background: transparent; color: var(--ink); }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--card); }
+.btn.primary:hover { color: var(--card); filter: brightness(1.1); }
+
+/* illustrations */
+.ill { margin-top: 1.2rem; }
+.ill-cap { font-family: var(--f-mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 .5rem; }
+.paper { background: var(--paper); color: var(--paper-ink); border: 1px solid #c9c9c9; border-radius: 3px; box-shadow: 2px 3px 0 rgba(0,0,0,.08); }
+.paper mark, .tip mark, .help mark { background: var(--mark); color: #1F1F1F; padding: 0 .15em; border-radius: 2px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.pair figure { margin: 0; display: grid; gap: .5rem; }
+.pair figcaption { font-size: .88rem; text-align: center; }
+.tp { aspect-ratio: 3 / 4; max-width: 100%; padding: 1.4rem 1rem; display: flex; flex-direction: column; align-items: center; text-align: center; font-family: Georgia, "Times New Roman", serif; }
+.tp-title { font-size: 1.15rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin: 1.2rem 0 .3rem; line-height: 1.2; }
+.tp-sub { font-style: italic; margin: 0 0 1.4rem; font-size: .9rem; }
+.tp-by { margin: 0; font-size: .95rem; }
+.tp-pub { margin: auto 0 0; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; }
+
+.tab-wrap { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+@media (max-width: 560px) { .tab-wrap { grid-template-columns: 1fr; } .tab-front { max-width: 220px; } }
+.tab-front { padding: .6rem; font-family: Impact, "Arial Black", sans-serif; text-align: center; }
+.tab-mast { background: #C8102E; color: #fff; font-size: 1rem; letter-spacing: .04em; padding: .25rem; }
+.tab-head { font-size: 1.55rem; line-height: 1; margin: .5rem 0; text-transform: uppercase; }
+.tab-photo { height: 60px; background: repeating-linear-gradient(45deg, #ddd 0 6px, #cfcfcf 6px 12px); margin-bottom: .4rem; }
+.tab-subs { display: grid; gap: .3rem; font-family: Arial, sans-serif; font-weight: 700; font-size: .72rem; text-transform: uppercase; }
+.tab-subs span { background: #FFE000; padding: .15rem; }
+.tab-info h3 { font-family: var(--f-display); font-size: 1.15rem; margin: 0 0 .3rem; }
+.tab-info h4 { font-size: .82rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: .9rem 0 .3rem; }
+.tab-info p { margin: 0; }
+.tab-info ul { margin: 0; padding-left: 1.15rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.chip { font-size: .82rem; border: 1px solid var(--line); background: var(--tile); border-radius: 999px; padding: .15rem .6rem; }
+.fine { font-size: .85rem; color: var(--muted); margin-top: .8rem !important; }
+
+.snip { padding: 1rem; font-family: Georgia, "Times New Roman", serif; font-size: .88rem; line-height: 1.5; }
+.snip p { margin: 0 0 .5rem; }
+.snip h5 { font-family: Arial, sans-serif; font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; margin: .7rem 0 .3rem; }
+.snip .ref { font-size: .78rem; padding-left: 1.2em; text-indent: -1.2em; }
+.snip .pull { font-family: Arial, sans-serif; font-weight: 700; font-size: 1rem; border-left: 4px solid #C8102E; padding-left: .6rem; }
+
+.record { padding: 1rem 1.1rem; font-family: Arial, Helvetica, sans-serif; font-size: .88rem; display: grid; grid-template-columns: auto 1fr; gap: .3rem .9rem; }
+.record dt { font-weight: 700; color: #444; }
+.record dd { margin: 0; min-width: 0; }
+.cite { padding: 1rem 1.1rem; font-family: Georgia, serif; font-size: .92rem; padding-left: 2.2rem; text-indent: -1.1rem; }
+.urlbar { display: flex; align-items: center; gap: .6rem; padding: .55rem .8rem; font-family: var(--f-mono); font-size: .9rem; overflow-x: auto; }
+.urlbar .dots { display: flex; gap: 4px; flex-shrink: 0; }
+.urlbar .dots i { width: 9px; height: 9px; border-radius: 50%; background: #ccc; display: block; }
+.urlbar .addr { background: #f0f0f0; border-radius: 999px; padding: .2rem .8rem; white-space: nowrap; }
+
+/* result */
+.verdict { display: flex; align-items: center; gap: .9rem; border-radius: 8px; padding: .9rem 1.1rem; margin-top: 1.1rem; background: color-mix(in srgb, var(--vc) 13%, var(--card)); border: 1.5px solid color-mix(in srgb, var(--vc) 50%, transparent); }
+.verdict svg { width: 38px; height: 38px; color: var(--vc); flex-shrink: 0; }
+.verdict-label { font-family: var(--f-display); font-weight: 800; font-size: 1.25rem; color: var(--vc); line-height: 1.15; }
+.verdict-sub { font-size: .9rem; }
+.v-strong { --vc: var(--v-strong); } .v-good { --vc: var(--v-good); } .v-caution { --vc: var(--v-caution); } .v-no { --vc: var(--v-no); } .v-ask { --vc: var(--v-ask); }
+.kind { font-family: var(--f-mono); font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.res-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem 2rem; margin-top: 1.3rem; }
+.res-grid h3 { font-family: var(--f-display); font-size: 1.05rem; margin: 0 0 .4rem; }
+.res-grid ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .4rem; }
+.res-grid > div { min-width: 0; }
+.checks { list-style: none; padding-left: 0 !important; }
+.checks li { display: grid; grid-template-columns: 1.4rem 1fr; }
+.checks .ok::before { content: "✓"; color: var(--v-strong); font-weight: 700; }
+.checks .flag::before { content: "!"; color: var(--v-no); font-weight: 800; }
+.checks .meh::before { content: "~"; color: var(--v-caution); font-weight: 800; }
+
+/* citation links */
+.cite-box { margin-top: 1.5rem; padding-top: 1.1rem; border-top: 1px dashed var(--line); display: grid; gap: .6rem; }
+.cite-box h3 { font-family: var(--f-display); font-size: 1.05rem; margin: 0; }
+.cite-box p { margin: 0; font-size: .93rem; color: var(--muted); }
+.cite-links { display: flex; flex-wrap: wrap; gap: .6rem; }
+.cite-link { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; font-size: .95rem; text-decoration: none; color: var(--accent); background: var(--accent-soft); border: 1.5px solid var(--accent); border-radius: 6px; padding: .5rem 1rem; }
+.cite-link:hover { background: var(--accent); color: var(--card); }
+.cite-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* teacher map */
+details.map { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 1rem clamp(1rem, 4vw, 1.5rem); }
+details.map summary { cursor: pointer; font-family: var(--f-display); font-weight: 600; font-size: 1.1rem; }
+details.map .map-note { color: var(--muted); font-size: .9rem; margin: .6rem 0 0; }
+.tree { overflow-x: auto; margin-top: .8rem; font-size: .9rem; }
+.tree ul { list-style: none; margin: 0; padding-left: 1.1rem; border-left: 1px dashed var(--line); }
+.tree > ul { border-left: 0; padding-left: 0; }
+.tree li { margin: .3rem 0; }
+.tree .q { font-weight: 600; }
+.tree .a { color: var(--accent); }
+.tree .a::before { content: "→ "; color: var(--muted); }
+.tag { display: inline-block; font-size: .75rem; font-weight: 600; border-radius: 999px; padding: 0 .5rem; margin-left: .3rem; color: var(--vc); border: 1px solid var(--vc); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .opt { transition: none; } .opt:hover { transform: none; } }
+</style>
+<style>html, body { margin: 0; } [hidden] { display: none !important; }</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Library research skills</div>
+    <h1>What's My Source?</h1>
+    <p class="intro">Answer one question at a time to find out what kind of source you have and whether it's a good choice for academic research. Keep your source in front of you while you work.</p>
+  </header>
+  <nav class="trail" id="trail" aria-label="Your answers so far"></nav>
+  <main class="card" id="card" aria-live="polite"></main>
+  <details class="map">
+    <summary>Teacher view: the whole flowchart</summary>
+    <p class="map-note">Every question and where each answer leads. Colored tags show the verdict students see at the end.</p>
+    <div class="tree" id="tree"></div>
+  </details>
+</div>
+
+<script>
+const IC = {
+  physical: '<rect x="8" y="30" width="32" height="9" rx="1.5"/><rect x="11" y="20" width="27" height="10" rx="1.5"/><rect x="9" y="10" width="29" height="10" rx="1.5"/><path d="M14 10v10M15 30v9"/>',
+  digital: '<rect x="9" y="9" width="30" height="21" rx="2"/><path d="M4 35h40l-3 4H7z"/>',
+  book: '<path d="M24 14c-4-3-10-4-17-3v26c7-1 13 0 17 3 4-3 10-4 17-3V11c-7-1-13 0-17 3z"/><path d="M24 14v26"/>',
+  newspaper: '<rect x="5" y="9" width="32" height="30" rx="2"/><path d="M37 17h5v18a4 4 0 0 1-8 0"/><path d="M10 15h22M10 21h9M10 26h9M10 31h9M10 35h22"/><rect x="23" y="20" width="9" height="11"/>',
+  magazine: '<rect x="15" y="5" width="26" height="34" rx="2"/><rect x="7" y="9" width="26" height="34" rx="2" fill="var(--tile)"/><path d="M12 15h16"/><circle cx="20" cy="27" r="6"/><path d="M12 38h12"/>',
+  other: '<rect x="8" y="8" width="32" height="32" rx="5"/><path d="M19 19a5 5 0 1 1 7 4.6c-1.4.6-2 1.6-2 3V28"/><circle cx="24" cy="34" r="1.2" fill="currentColor"/>',
+  database: '<ellipse cx="24" cy="11" rx="14" ry="5"/><path d="M10 11v26c0 2.8 6.3 5 14 5s14-2.2 14-5V11"/><path d="M10 24c0 2.8 6.3 5 14 5s14-2.2 14-5"/>',
+  search: '<circle cx="21" cy="21" r="12"/><path d="M30 30l11 11"/>',
+  author: '<circle cx="18" cy="15" r="6"/><path d="M6 40c0-7 5.4-12 12-12s12 5 12 12"/><path d="M34 36l8-8 3 3-8 8h-3z"/>',
+  editor: '<circle cx="15" cy="15" r="5"/><circle cx="33" cy="15" r="5"/><circle cx="24" cy="21" r="5"/><path d="M4 38c0-5 4-9 9-9M44 38c0-5-4-9-9-9M13 42c0-6 5-10 11-10s11 4 11 10"/>',
+  yes: '<circle cx="24" cy="24" r="17"/><path d="M16 24l6 6 11-12"/>',
+  no: '<circle cx="24" cy="24" r="17"/><path d="M17 17l14 14M31 17L17 31"/>',
+  reference: '<path d="M10 6h24a4 4 0 0 1 4 4v32H14a4 4 0 0 1-4-4z"/><path d="M10 38a4 4 0 0 1 4-4h24"/><text x="24" y="25" text-anchor="middle" font-size="10" font-family="Arial" font-weight="700" fill="currentColor" stroke="none">A–Z</text>',
+  journal: '<path d="M12 5h17l9 9v29H12z"/><path d="M29 5v9h9"/><path d="M17 20h16M17 25h16M17 30h10"/><path d="M17 37h6M26 37h7" stroke-width="1.5"/>',
+  web: '<rect x="5" y="9" width="38" height="30" rx="3"/><path d="M5 16h38"/><circle cx="10" cy="12.5" r="1" fill="currentColor"/><circle cx="14" cy="12.5" r="1" fill="currentColor"/><path d="M11 23h14M11 28h20M11 33h10"/>',
+  wiki: '<circle cx="24" cy="24" r="17"/><ellipse cx="24" cy="24" rx="7" ry="17"/><path d="M7 24h34M10 15h28M10 33h28"/>',
+  opinion: '<path d="M8 10h32v20H22l-8 7v-7H8z"/><path d="M15 17h18M15 23h11"/>',
+  clock: '<circle cx="24" cy="24" r="17"/><path d="M24 14v10l7 5"/>',
+};
+const icon = (k) => k && IC[k] ? `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>` : '';
+
+const ILL = {
+  titlepage: `<div class="ill"><p class="ill-cap">Example title pages (made up for practice)</p><div class="pair">
+    <figure><div class="paper tp"><p class="tp-title">The Secret Life of Rivers</p><p class="tp-sub">A Natural History</p><p class="tp-by"><mark>by Maya Okafor</mark></p><p class="tp-pub">Harbor Lane Press<br>Boston</p></div><figcaption>"by" a person = an <b>author</b></figcaption></figure>
+    <figure><div class="paper tp"><p class="tp-title">Voices of the Coast</p><p class="tp-sub">Stories and Essays</p><p class="tp-by"><mark>Edited by Daniel Reyes</mark></p><p class="tp-pub">Harbor Lane Press<br>Boston</p></div><figcaption>"Edited by" = an <b>editor</b></figcaption></figure>
+  </div></div>`,
+  tabloid: `<div class="ill tab-wrap">
+    <div class="paper tab-front" aria-hidden="true"><div class="tab-mast">THE WEEKLY SHOCKER</div><div class="tab-head">Alien baby found in cornfield!</div><div class="tab-photo"></div><div class="tab-subs"><span>Star's SECRET twin revealed</span><span>Doctors HATE this diet</span></div></div>
+    <div class="tab-info"><h3>What is a tabloid?</h3>
+      <p>A tabloid is a newspaper that focuses on shocking stories, celebrity gossip, and scandals. Its goal is to grab your attention and sell copies, not to report facts carefully.</p>
+      <h4>Warning signs</h4>
+      <ul><li>Huge, dramatic headlines with exclamation points</li><li>Celebrity gossip, rumors, and "secrets"</li><li>Unbelievable stories like aliens or miracle cures</li><li>Sources like "an insider says" instead of real names</li><li>More photos than text</li></ul>
+      <h4>Well-known tabloids</h4>
+      <div class="chips"><span class="chip">National Enquirer</span><span class="chip">Star</span><span class="chip">Globe</span><span class="chip">The Sun (UK)</span><span class="chip">Daily Star (UK)</span></div>
+      <p class="fine">"Tabloid" is also a paper size, and some respected newspapers print on smaller tabloid-size paper. Judge the content, not the size.</p>
+    </div></div>`,
+  cites: `<div class="ill"><p class="ill-cap">What to look for</p><div class="pair">
+    <figure><div class="paper snip"><p>Coastal flooding increased sharply after 2010 <mark>(Nguyen &amp; Patel, 2019)</mark>, especially in low-lying towns.<mark>³</mark></p><h5><mark>References</mark></h5><p class="ref">Nguyen, T., &amp; Patel, R. (2019). Sea level rise and coastal towns. <i>Journal of Coastal Research, 35</i>(4), 812–830.</p></div><figcaption>Citations + reference list: <b>journal</b></figcaption></figure>
+    <figure><div class="paper snip"><p class="pull">"We didn't think the water would ever reach Main Street."</p><p>Ask anyone in town and they'll tell you the floods are getting worse. Last spring, the water reached the bakery's front steps for the first time.</p></div><figcaption>No citations, quotes from people: <b>magazine</b></figcaption></figure>
+  </div></div>`,
+  dbrecord: `<div class="ill"><p class="ill-cap">Example database record</p><dl class="paper record">
+    <dt>Title:</dt><dd>Rising Tides and Coastal Towns</dd>
+    <dt>Author:</dt><dd>Lee, Hannah</dd>
+    <dt>Source:</dt><dd>Journal of Coastal Research; Vol. 40, Issue 2, p45–62</dd>
+    <dt>Doc Type:</dt><dd>Article</dd>
+    <dt><mark>Source Type:</mark></dt><dd><mark>Academic Journal</mark></dd>
+  </dl></div>`,
+  citation: `<div class="ill"><p class="ill-cap">Example citation: the publication title is highlighted</p><p class="paper cite">Lopez, Ana. "Storm Season Starts Early This Year." <mark><i>The Miami Herald</i></mark>, 3 June 2024, p. A1.</p></div>`,
+  pages: `<div class="tip"><span>📄</span><span>Find the page range in the citation or record. <mark>p. 45–62</mark> means the article runs from page 45 to page 62, which is <b>18 pages</b>. That's long.</span></div>`,
+  url: `<div class="ill"><p class="ill-cap">The ending comes right after the site name</p><div class="paper urlbar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">https://www.nih<mark>.gov</mark>/health/sleep-and-teens</span></div></div>`,
+};
+
+/* ---------- the flowchart ---------- */
+const NODES = {
+  start: { step: 'Start', title: 'Is your source physical or digital?',
+    help: '<p><b>Physical</b> means you can hold it in your hands: a printed book, newspaper, or magazine.</p><p><b>Digital</b> means you are reading it on a screen: a computer, tablet, or phone.</p>',
+    options: [
+      { label: 'Physical', sub: 'Printed pages I can hold', icon: 'physical', next: 'phys_type' },
+      { label: 'Digital', sub: "I'm reading it on a screen", icon: 'digital', next: 'dig_where' },
+    ] },
+
+  phys_type: { step: 'Physical', title: 'What does your source look like?',
+    options: [
+      { label: 'Book', sub: 'Hard or soft cover with a spine', icon: 'book', next: 'book_title' },
+      { label: 'Newspaper', sub: 'Large, thin, folded pages', icon: 'newspaper', next: 'news_tabloid' },
+      { label: 'Magazine or journal', sub: 'Thin, stapled or glued, published in issues', icon: 'magazine', next: 'mag_cite' },
+      { label: 'Something else', sub: 'Pamphlet, map, report, letter, DVD…', icon: 'other', next: 'r:ask' },
+    ] },
+
+  book_title: { step: 'Book', title: 'Look at the title page. Does the book have an author or an editor?',
+    help: '<p>The title page is inside the book, usually the first or second page after the cover. It shows the full title, who wrote or put together the book, and the publisher.</p><p>Look for the word <b>"by"</b> or the words <b>"edited by,"</b> "editor," or "ed."</p>',
+    ill: 'titlepage',
+    tip: 'Still not sure? Check the table of contents. If each chapter lists a different writer, choose <b>Editor</b>.',
+    options: [
+      { label: 'An author', sub: '"by" one or more people', icon: 'author', next: 'r:book' },
+      { label: 'An editor', sub: '"edited by" someone', icon: 'editor', next: 'r:anthology' },
+    ] },
+
+  news_tabloid: { step: 'Newspaper', title: 'Is this newspaper a tabloid?',
+    ill: 'tabloid',
+    options: [
+      { label: 'Yes, it\'s a tabloid', sub: 'Gossip, shocking headlines, rumors', icon: 'yes', next: 'r:tabloid' },
+      { label: 'No, it reports the news', sub: 'Local, national, or world news', icon: 'no', next: 'r:newspaper' },
+    ] },
+
+  mag_cite: { step: 'Magazine or journal', title: 'Do the articles have citations and a bibliography?',
+    help: '<p><b>Flip through at least three different articles before you answer.</b> One article is not enough to tell.</p><p>Look for in-text citations like (Lee, 2021) or small raised numbers¹, and a list at the end called <b>References</b>, <b>Works Cited</b>, or <b>Bibliography</b>.</p>',
+    ill: 'cites',
+    options: [
+      { label: 'Yes, they have citations', sub: 'Most articles list their sources', icon: 'yes', next: 'r:journal' },
+      { label: 'No citations', sub: 'Articles don\'t list sources', icon: 'no', next: 'r:magazine' },
+    ] },
+
+  dig_where: { step: 'Digital', title: 'Where did you find this source?',
+    options: [
+      { label: 'In a library database', sub: 'Like EBSCO, Gale, ProQuest, or JSTOR, usually through your school library website', icon: 'database', next: 'db_type' },
+      { label: 'From a search engine', sub: 'Like Google, Bing, or DuckDuckGo', icon: 'search', next: 'se_what' },
+    ] },
+
+  db_type: { step: 'Database', title: 'Does the database say what type of source it is?',
+    help: '<p>Look near the title or in the record details for a label like <b>Source Type</b>, <b>Publication Type</b>, or <b>Document Type</b>. Some databases show a small icon instead.</p>',
+    ill: 'dbrecord',
+    options: [
+      { label: 'Reference', sub: 'Encyclopedia, dictionary, or almanac', icon: 'reference', next: 'r:reference' },
+      { label: 'Book or eBook', icon: 'book', next: 'r:book' },
+      { label: 'Magazine', sub: 'Or "periodical"', icon: 'magazine', next: 'r:magazine' },
+      { label: 'Newspaper', icon: 'newspaper', next: 'r:newspaper' },
+      { label: 'Journal', sub: 'Or "academic journal" or "scholarly"', icon: 'journal', next: 'r:journal' },
+      { label: 'No, it doesn\'t say', icon: 'other', next: 'db_words' },
+    ] },
+
+  db_words: { step: 'Database clues', title: 'Look at the citation. Which of these words do you see in the publication title?',
+    help: '<p>The <b>publication title</b> is the name of the book, magazine, or newspaper the article came from. It is not the title of the article itself.</p>',
+    ill: 'citation',
+    tip: 'Watch out for <b>The Wall Street Journal</b>. It has "Journal" in its name, but it is a newspaper.',
+    options: [
+      { label: 'Encyclopedia, Dictionary, or Almanac', sub: 'Example: Encyclopedia of World History', next: 'r:reference' },
+      { label: 'Journal', sub: 'Also: Review, Quarterly, Proceedings, Annals', next: 'r:journal' },
+      { label: 'Magazine', sub: 'Or a familiar magazine name like Time or Newsweek', next: 'r:magazine' },
+      { label: 'A newspaper word', sub: 'Times, Sun, Herald, Post, Tribune, Gazette, Daily, News, Chronicle, Inquirer', next: 'r:newspaper' },
+      { label: 'None of these, I\'m still stumped', next: 'db_length' },
+    ] },
+
+  db_length: { step: 'Database clues', title: 'How long is the article, and does it have citations?',
+    help: '<p>Open the full text and scroll to the end. Is there a list of References or Works Cited?</p>',
+    ill: 'pages',
+    options: [
+      { label: 'Very long, with citations', sub: 'About 8 or more pages and a reference list', next: 'r:journal' },
+      { label: 'Short, with no citations', sub: 'A few pages or less, no reference list', next: 'db_news' },
+      { label: 'Somewhere in between, or I can\'t tell', next: 'r:ask_db' },
+    ] },
+
+  db_news: { step: 'Database clues', title: 'Is the article reporting on something that just happened?',
+    help: '<p>Newspaper articles usually start with a date and a city (like "CHICAGO, March 3 —"), report on events from the last day or two, and use short paragraphs.</p><p>Magazine articles are more often features: longer stories, interviews, profiles, or how-to articles that aren\'t tied to one day\'s news.</p>',
+    options: [
+      { label: 'Yes, it\'s recent news', sub: 'Dated, reports on a specific event', icon: 'clock', next: 'r:newspaper' },
+      { label: 'No, it\'s a feature story', sub: 'Profile, interview, how-to, or in-depth story', icon: 'magazine', next: 'r:magazine' },
+    ] },
+
+  se_what: { step: 'Search engine', title: 'Look closely at the page. Which best describes what you found?',
+    help: '<p>Check the logo at the top of the page, the site name, and the web address (URL).</p>',
+    tip: 'Not sure what kind of site it is? Open a new tab and search the name of the website. What other sites (and Wikipedia) say about it can tell you whether it\'s a news organization, a magazine, an encyclopedia, or something else.',
+    options: [
+      { label: 'A news organization', sub: 'A newspaper or TV news website, like apnews.com or your local paper', icon: 'newspaper', next: 'se_news' },
+      { label: 'A magazine\'s website', sub: 'Like nationalgeographic.com or time.com', icon: 'magazine', next: 'r:magazine' },
+      { label: 'An encyclopedia, dictionary, or wiki', sub: 'Like Britannica, Merriam-Webster, or Wikipedia', icon: 'reference', next: 'se_wiki' },
+      { label: 'A scholarly article', sub: 'Has an abstract, a DOI number, or a reference list. Google Scholar often leads here.', icon: 'journal', next: 'r:journal_web' },
+      { label: 'A book or book preview', sub: 'Like Google Books or an online eBook', icon: 'book', next: 'book_title_web' },
+      { label: 'None of these, it\'s a website', sub: 'A blog, company, organization, government, or school page', icon: 'web', next: 'web_author' },
+    ] },
+
+  se_news: { step: 'News website', title: 'What kind of news article is it?',
+    help: '<p>News sites publish different kinds of writing. Look for a label near the headline like <b>Opinion</b>, <b>Editorial</b>, <b>Commentary</b>, or <b>Perspective</b>.</p>',
+    tip: 'Gossip sites work like tabloids: celebrity rumors, shocking headlines, and "an insider says" instead of named sources.',
+    options: [
+      { label: 'A news report', sub: 'Tells what happened, with named sources', icon: 'newspaper', next: 'r:newspaper' },
+      { label: 'An opinion piece', sub: 'Labeled Opinion, Editorial, or Commentary', icon: 'opinion', next: 'r:opinion' },
+      { label: 'Celebrity gossip or tabloid-style', sub: 'Rumors and shocking headlines', icon: 'no', next: 'r:tabloid' },
+    ] },
+
+  se_wiki: { step: 'Reference website', title: 'Can anyone edit it?',
+    help: '<p>A <b>wiki</b> lets any visitor change the page. Look for an "Edit" button or tab near the top of the article.</p>',
+    options: [
+      { label: 'Yes, it\'s a wiki', sub: 'Like Wikipedia or Fandom', icon: 'wiki', next: 'r:wiki' },
+      { label: 'No, experts and editors write it', sub: 'Like Britannica or Merriam-Webster', icon: 'reference', next: 'r:reference' },
+    ] },
+
+  web_author: { step: 'Website check 1 of 3', title: 'Who is responsible for this page?',
+    help: '<p>Look for a name under the title (a byline), an <b>About Us</b> page, or the small print at the bottom of the page.</p><p>Not familiar with the organization or website? Don\'t rely only on its own About Us page, which it wrote about itself. <b>Open a new tab and search its name</b> to see what other people say about it.</p>',
+    tip: 'Every website gets the same checks, no matter how its address ends. Even a .gov page needs an author, a date, and a clear purpose.',
+    options: [
+      { key: 'expert', label: 'A named author with expertise', sub: 'Their job or background is listed', icon: 'author' },
+      { key: 'org', label: 'An organization, but no person', sub: 'Like a government agency or museum', icon: 'editor' },
+      { key: 'none', label: 'I can\'t find anyone', icon: 'other' },
+    ].map(o => ({ ...o, next: 'web_date' })) },
+
+  web_date: { step: 'Website check 2 of 3', title: 'When was it published or last updated?',
+    help: '<p>Look near the title or at the bottom of the page for a date or "Last updated."</p>',
+    options: [
+      { key: 'recent', label: 'In the last few years', icon: 'clock' },
+      { key: 'old', label: 'A long time ago', sub: 'More than 5 years', icon: 'clock' },
+      { key: 'none', label: 'I can\'t find a date', icon: 'other' },
+    ].map(o => ({ ...o, next: 'web_purpose' })) },
+
+  web_purpose: { step: 'Website check 3 of 3', title: 'Why does this page exist?',
+    help: '<p>Think about what the page wants you to do after you read it.</p>',
+    options: [
+      { key: 'inform', label: 'To inform or teach', sub: 'Explains facts or research' },
+      { key: 'sell', label: 'To sell something', sub: 'Products, ads, "buy now" buttons' },
+      { key: 'persuade', label: 'To persuade you', sub: 'Argues one side, asks you to agree, donate, or join' },
+      { key: 'entertain', label: 'To entertain or share a personal story', sub: 'Blogs, fan pages, humor' },
+    ].map(o => ({ ...o, next: 'r:web' })) },
+};
+
+const RESULTS = {
+  book: { kind: 'Book', verdict: 'strong', label: 'Good for research',
+    summary: 'A book written by one author (or a small team) about one topic.',
+    why: ['Authors usually spend months or years researching a book.', 'Publishers edit and check books before printing them.', 'Books cover a topic in depth, with lots of background.'],
+    tips: ['Check the date. Is it recent enough for your topic?', 'Look up the author on Wikipedia. Are they an expert on this topic, with training or experience in it? Don\'t rely only on "About the Author" in the book, which is written to sell it.', 'If it\'s a novel or poem collection, it\'s creative writing. Use it as a primary source, not for facts.'] },
+  anthology: { kind: 'Anthology', verdict: 'strong', label: 'Good for research',
+    summary: 'A collection of chapters, essays, articles, or stories by different writers, gathered by an editor.',
+    why: ['An editor chose each piece, often for quality.', 'Scholarly anthologies bring together many experts on one topic.', 'You get several viewpoints in one place.'],
+    tips: ['Cite each chapter you use as a separate source, with that chapter\'s author and title plus the book\'s editor and title.', 'Check who wrote your chapter. Each writer is different.', 'Check the date the chapter was first written.'] },
+  newspaper: { kind: 'Newspaper', verdict: 'good', label: 'Good for some research',
+    summary: 'A publication that reports on current events, usually daily or weekly.',
+    why: ['Reporters follow journalism rules, and editors check facts.', 'Great for current events, local issues, and first reports of what happened.', 'But articles are short, written quickly, and meant for general readers, so details can change later.'],
+    tips: ['Tell news reports apart from Opinion and Editorial pages.', 'Compare how two or three newspapers covered the same story.', 'For deeper analysis, pair it with a book or journal article.'] },
+  tabloid: { kind: 'Tabloid', verdict: 'no', label: 'Not a good source for research',
+    summary: 'A publication focused on gossip, scandal, and shocking stories.',
+    why: ['Its goal is to entertain and sell copies, not to inform.', 'Stories are often not checked and sometimes made up.', 'Sources are usually unnamed, so you can\'t check them.'],
+    tips: ['If a story caught your eye, search for it in a regular newspaper or a library database.', 'If only tabloids report a story, be very skeptical of it.', 'Studying how the media works? Ask your teacher whether a tabloid fits your assignment.'] },
+  magazine: { kind: 'Magazine', verdict: 'caution', label: 'Use with care',
+    summary: 'A publication for general readers, with articles written by journalists and staff writers.',
+    why: ['Magazines are edited and easy to read.', 'But they don\'t include citations, so you can\'t check where facts came from.', 'Some are well respected, like Scientific American or National Geographic. Others mix in opinion and ads.'],
+    tips: ['Use it for background and topic ideas, then back it up with a book or journal.', 'Check whether your assignment requires scholarly sources.', 'Look up the author. Are they an expert or a staff writer?'] },
+  journal: { kind: 'Journal', verdict: 'strong', label: 'Excellent for research',
+    summary: 'A scholarly publication where experts share their research with other experts.',
+    why: ['Articles are written by experts like professors and scientists.', 'Many are peer reviewed: other experts check the work before it is published.', 'Citations show exactly where the evidence came from, so you can follow it.'],
+    tips: ['Start with the abstract (summary) and the conclusion.', 'Journal writing can be hard to read. Ask your librarian for help.', 'Check whether the journal is peer reviewed.'] },
+  reference: { kind: 'Reference source', verdict: 'good', label: 'Good for background',
+    summary: 'An encyclopedia, dictionary, or almanac: a source you look things up in.',
+    why: ['Experts write the entries and editors check them.', 'Great for quick facts, definitions, dates, and an overview.', 'But entries are short and general, and many teachers don\'t count them as a main source.'],
+    tips: ['Use it to learn key words, names, and dates, then search for books and academic journal articles.', 'Specialized encyclopedias (like an Encyclopedia of Psychology) go deeper than general ones.', 'Check with your teacher before citing one in your paper.'] },
+  wiki: { kind: 'Wiki', verdict: 'no', label: 'A starting point only',
+    summary: 'A website that any visitor can edit, like Wikipedia.',
+    why: ['Anyone can change the page at any time, so facts can be wrong.', 'Writers are anonymous, so you can\'t check their expertise.', 'It can still give you a quick overview and good search words.'],
+    tips: ['Scroll to the References at the bottom. Find those sources and use them instead.', 'Use it to get ideas and keywords, not as a source in your paper.'] },
+  opinion: { kind: 'Opinion piece', verdict: 'caution', label: 'Use with care',
+    summary: 'An article where a writer argues for their own point of view.',
+    why: ['It shows one person\'s view, not balanced facts.', 'It can be useful as an example of an argument or a viewpoint.', 'Facts inside it may be chosen to support one side.'],
+    tips: ['Call it an opinion when you use it: "According to columnist…"', 'Pair it with factual news reports or scholarly sources.', 'Look for an opinion piece from the other side too.'] },
+  ask: { kind: 'Something else', verdict: 'ask', label: 'Ask your teacher or librarian',
+    summary: 'Sources like pamphlets, brochures, government reports, maps, letters, and videos come in many forms.',
+    why: ['Some of these are excellent sources, like an official government report.', 'Others are made to advertise or persuade, like a brochure.', 'It takes a closer look to decide.'],
+    tips: ['Bring the source to your teacher or librarian.', 'Be ready to answer: Who made it? When? Why was it made?'] },
+  ask_db: { kind: 'Not sure yet', verdict: 'ask', label: 'Ask your teacher or librarian',
+    summary: 'The clues don\'t point clearly to one type of source.',
+    why: ['Some articles mix features, like a long magazine article or a short journal piece.', 'A librarian can look at the database record and tell you quickly.'],
+    tips: ['Show your librarian the database record or citation.', 'Try the "Source Type" filter on the left side of the database results page.'] },
+};
+const ILL_TIP = 'Can only see a preview online? Ask your librarian to get the full book for you through interlibrary loan.';
+RESULTS.book_web = { ...RESULTS.book, tips: [ILL_TIP, ...RESULTS.book.tips] };
+RESULTS.anthology_web = { ...RESULTS.anthology, tips: [ILL_TIP, ...RESULTS.anthology.tips] };
+NODES.book_title_web = { ...NODES.book_title, step: 'Book found online',
+  tip: NODES.book_title.tip + '<br>Can\'t see the title page in the preview? Check the book\'s description or the first pages shown.',
+  options: NODES.book_title.options.map(o => ({ ...o, next: o.next + '_web' })) };
+RESULTS.journal_web = { ...RESULTS.journal, kind: 'Journal (found online)', verdict: 'good', label: 'Good, once you check it',
+  tips: ['Make sure it\'s a real, respected journal. Some fake "journals" publish anything for a fee. Look up the journal\'s name on Wikipedia: a respected journal usually has an entry that names its publisher, says whether it is peer reviewed, and shows how long it has been published. No entry, or an entry that warns about it, is a red flag.', 'If you only see an abstract, search your school\'s database for the full text for free, or ask the librarian about getting the article for you through interlibrary loan.', 'Start with the abstract and the conclusion.', 'Not sure? Ask your librarian to check the journal.'] };
+
+function webResult(ans) {
+  const why = [];
+  let flags = 0;
+  ({ expert: () => why.push(['ok', 'A named author with expertise is responsible for it.']),
+     org: () => why.push(['ok', 'An organization takes responsibility for it.']),
+     none: () => { flags++; why.push(['flag', 'Nobody takes responsibility for the page, so you can\'t check who wrote it.']); } })[ans.web_author]();
+  ({ recent: () => why.push(['ok', 'It was published or updated recently.']),
+     old: () => { flags += .5; why.push(['meh', 'It\'s older, so information may be out of date.']); },
+     none: () => { flags++; why.push(['flag', 'There\'s no date, so you can\'t tell if it\'s current.']); } })[ans.web_date]();
+  ({ inform: () => why.push(['ok', 'Its purpose is to inform or teach.']),
+     sell: () => { flags++; why.push(['flag', 'It\'s trying to sell you something, so it may only show one side.']); },
+     persuade: () => { flags++; why.push(['flag', 'It\'s trying to persuade you, so it may leave out facts that don\'t fit.']); },
+     entertain: () => { flags++; why.push(['flag', 'It\'s meant to entertain or share a personal story, not to give checked facts.']); } })[ans.web_purpose]();
+  const base = { kind: 'Website', checks: why,
+    tips: ['Read laterally: open a new tab and search the site\'s name to see what others say about it.', 'Check one or two facts from this page against another source.', 'For scholarly sources, try your school\'s library databases.'] };
+  if (flags === 0) return { ...base, verdict: 'good', label: 'A promising website', summary: 'This website passed the checks. It can work for research, especially alongside books and journals.' };
+  if (flags <= 1) return { ...base, verdict: 'caution', label: 'Use with care', summary: 'This website has a warning sign. Use it only if you can confirm its facts somewhere else.' };
+  return { ...base, verdict: 'no', label: 'Not recommended for research', summary: 'This website has several warning signs. Look for a stronger source on your topic.' };
+}
+
+const VICON = { strong: 'yes', good: 'yes', caution: 'clock', no: 'no', ask: 'other' };
+
+/* ---------- state + render ---------- */
+let history = []; // [{node, opt}]
+let current = 'start';
+const card = document.getElementById('card'), trail = document.getElementById('trail');
+
+function go(target, push) {
+  if (push) history.push(push);
+  current = target;
+  render();
+}
+function answers() { const a = {}; history.forEach(h => { if (h.key) a[h.node] = h.key; }); return a; }
+
+function renderTrail() {
+  if (!history.length) { trail.innerHTML = '<span class="trail-label">Your path will appear here</span>'; return; }
+  trail.innerHTML = '<span class="trail-label">Your answers</span>' + history.map((h, i) =>
+    (i ? '<span class="sep" aria-hidden="true">›</span>' : '') +
+    `<button class="crumb" data-i="${i}" title="Go back to: ${NODES[h.node].title.replace(/"/g, '&quot;')}">${h.label}</button>`).join('');
+  trail.querySelectorAll('.crumb').forEach(b => b.onclick = () => {
+    const i = +b.dataset.i; current = history[i].node; history = history.slice(0, i); render();
+  });
+}
+
+function render() {
+  renderTrail();
+  const qn = history.length + 1;
+  const controls = history.length ? `<div class="controls"><button class="btn" id="back">← Back</button><button class="btn" id="restart">Start over</button></div>` : '';
+  if (current.startsWith('r:')) {
+    const id = current.slice(2);
+    const r = id === 'web' ? webResult(answers()) : RESULTS[id];
+    const whyHtml = r.checks
+      ? `<ul class="checks">${r.checks.map(([c, t]) => `<li class="${c}"><span>${t}</span></li>`).join('')}</ul>`
+      : `<ul>${r.why.map(t => `<li>${t}</li>`).join('')}</ul>`;
+    card.innerHTML = `
+      <div class="card-top"><span>Result</span><span>${history.length} question${history.length === 1 ? '' : 's'} answered</span></div>
+      <h2 tabindex="-1"><span class="kind">Your source is</span><br>${/^[AEIOU]/.test(r.kind) ? 'an' : 'a'} ${r.kind.toLowerCase()}</h2>
+      <div class="verdict v-${r.verdict}">${icon(VICON[r.verdict])}<div><div class="verdict-label">${r.label}</div><div class="verdict-sub">${r.summary}</div></div></div>
+      <div class="res-grid"><div><h3>Why</h3>${whyHtml}</div><div><h3>Before you use it</h3><ul>${r.tips.map(t => `<li>${t}</li>`).join('')}</ul></div></div>
+      ${r.verdict === 'no' ? '' : `<div class="cite-box"><h3>Cite your source</h3><p>Use the library's citation guide for the style your teacher asked for.</p>
+        <div class="cite-links"><a class="cite-link" href="https://webbschool.libguides.com/UScitations/MLA" target="_blank" rel="noopener">MLA style guide ↗</a><a class="cite-link" href="https://webbschool.libguides.com/UScitations/Chicago" target="_blank" rel="noopener">Chicago style guide ↗</a></div></div>`}
+      <div class="controls"><button class="btn" id="back">← Back</button><button class="btn primary" id="restart">Check another source</button></div>`;
+  } else {
+    const n = NODES[current];
+    const hasIcons = n.options.some(o => o.icon);
+    card.innerHTML = `
+      <div class="card-top"><span>Question ${qn}</span><span>${n.step}</span></div>
+      <h2 tabindex="-1">${n.title}</h2>
+      ${n.help ? `<div class="help">${n.help}</div>` : ''}
+      ${n.ill ? ILL[n.ill] : ''}
+      ${n.tip ? `<div class="tip"><span aria-hidden="true">💡</span><span>${n.tip}</span></div>` : ''}
+      <div class="options ${hasIcons ? '' : 'list'}">${n.options.map((o, i) => `
+        <button class="opt" data-i="${i}">${icon(o.icon)}<span class="opt-text"><span class="opt-label">${o.label}</span>${o.sub ? `<span class="opt-sub">${o.sub}</span>` : ''}</span></button>`).join('')}
+      </div>${controls}`;
+    card.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+      const o = n.options[+b.dataset.i];
+      go(o.next, { node: current, label: o.label, key: o.key });
+    });
+  }
+  const back = document.getElementById('back'), restart = document.getElementById('restart');
+  if (back) back.onclick = () => { const h = history.pop(); current = h.node; render(); };
+  if (restart) restart.onclick = () => { history = []; current = 'start'; render(); };
+  if (render.started) { card.querySelector('h2').focus({ preventScroll: true }); card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  render.started = true;
+}
+
+/* ---------- teacher map ---------- */
+function tag(id) {
+  if (id === 'web') return `Website checkup <span class="tag v-good">Promising</span><span class="tag v-caution">Use with care</span><span class="tag v-no">Not recommended</span> <span style="color:var(--muted)">(depends on warning signs: no author, no date, selling, persuading, or entertaining)</span>`;
+  const r = RESULTS[id];
+  return `<b>${r.kind}</b> <span class="tag v-${r.verdict}">${r.label}</span>`;
+}
+function mapNode(id) {
+  const n = NODES[id];
+  // website checks: collapse the three questions into one line each
+  if (id === 'web_author') {
+    return `<span class="q">Website checkup: 3 questions</span><ul>${['web_author', 'web_date', 'web_purpose'].map(k =>
+      `<li><span class="q">${NODES[k].title}</span> <span style="color:var(--muted)">(${NODES[k].options.map(o => o.label).join(' / ')})</span></li>`).join('')}<li>${tag('web')}</li></ul>`;
+  }
+  return `<span class="q">${n.title}</span><ul>${n.options.map(o =>
+    `<li><span class="a">${o.label}</span>${o.next.startsWith('r:') ? ': ' + tag(o.next.slice(2)) : '<ul><li>' + mapNode(o.next) + '</li></ul>'}</li>`).join('')}</ul>`;
+}
+document.getElementById('tree').innerHTML = '<ul><li>' + mapNode('start') + '</li></ul>';
+
+render();
+</script>
+</body>
+</html>
